@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gautam Kumar | ITI IT (2025–27) | 3D Motor & Pump Fault Troubleshooter</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Devanagari', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* सिनेमैटिक ब्लैक और डीप ब्लू मिक्स बैकग्राउंड */
+    body {
+      background: radial-gradient(circle at 15% 10%, #0d2347 0%, #050a14 45%, #02050b 100%);
+      color: #f1f5f9;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .glass-panel {
+      background: rgba(8, 17, 34, 0.88);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    #canvas-box {
+      width: 100%;
+      height: 410px;
+      position: relative;
+      border-radius: 1.25rem;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #173a6e 0%, #061021 65%, #02050c 100%);
+      border: 2px solid rgba(34, 211, 238, 0.45);
+      touch-action: none;
+    }
+    @media (min-width: 1024px) {
+      #canvas-box { height: 470px; }
+    }
+    #three-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+    #three-canvas:active { cursor: grabbing; }
+    @keyframes pulseMic {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.7); }
+      50% { box-shadow: 0 0 0 14px rgba(244, 63, 94, 0); }
+    }
+    .mic-listening {
+      animation: pulseMic 1.2s infinite;
+      background-color: #e11d48 !important;
+      color: #ffffff !important;
+    }
+    @keyframes soundBar {
+      0%, 100% { height: 6px; }
+      50% { height: 18px; }
+    }
+    .eq-bar {
+      width: 3px;
+      background: #22d3ee;
+      border-radius: 999px;
+      animation: soundBar 0.6s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-400 selection:text-slate-950">
+
+  <!-- सूचना बैनर (Toast Notification) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm w-full">
+    <div class="bg-slate-900 border border-cyan-400 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
+      <i class="fa-solid fa-circle-info text-cyan-400 text-lg shrink-0"></i>
+      <span id="toast-msg" class="text-xs sm:text-sm flex-1"></span>
+      <button type="button" onclick="hideToast()" class="text-slate-400 hover:text-white cursor-pointer" aria-label="Close">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- शीर्ष नेविगेशन बार -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-sky-500/25">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-cyan-400 via-blue-500 to-indigo-700 flex items-center justify-center shadow-lg shadow-cyan-500/25 shrink-0">
+          <i class="fa-solid fa-fan fa-spin text-white text-xl" style="animation-duration: 6s;"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2 py-0.5 text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40 rounded">
+              ITI RAMNAGAR DARBHANGA • TRADE: IT • SESSION 2025–27
+            </span>
+            <span class="text-[11px] text-emerald-400 font-semibold hidden sm:inline">3D Digital Twin + Instant Voice AI</span>
+          </div>
+          <h1 class="text-base sm:text-xl font-extrabold text-white tracking-tight">
+            3D मोटर और पंप फॉल्ट ट्रबलशूटर (Voice AI Web App)
+          </h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <label for="voice-lang-select" class="sr-only">Voice Language</label>
+        <select id="voice-lang-select" onchange="onVoiceLangChange()" class="bg-slate-900 border border-cyan-500/40 text-xs font-semibold text-cyan-300 rounded-xl px-3 py-2 focus:outline-none cursor-pointer">
+          <option value="hi-IN" selected>🎙️ हिंदी आवाज़ (Hindi)</option>
+          <option value="en-IN">🎙️ English Voice (Indian)</option>
+        </select>
+        <a href="#simulator-3d-section" class="px-3 py-2 rounded-xl bg-cyan-500/15 border border-cyan-400/40 hover:bg-cyan-500/25 text-xs font-bold text-cyan-300">3D Model</a>
+        <a href="#qa-section" class="px-3 py-2 rounded-xl bg-blue-950/80 border border-blue-500/40 hover:bg-blue-900 text-xs font-bold text-blue-200">10 Q&amp;A</a>
+        <a href="#calculator-section" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:bg-slate-800 text-xs font-semibold text-slate-200">MCB Calc</a>
+        <a href="#darbhanga-section" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 hover:bg-slate-800 text-xs font-semibold text-slate-200">Darbhanga</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8">
+
+    <!-- =========================================================================
+         फ्रंट पेज / छात्र पहचान कार्ड (TRADE: IT & SESSION: 2025-27 सहित)
+         ========================================================================= -->
+    <section class="relative overflow-hidden rounded-3xl border-2 border-cyan-400/45 bg-gradient-to-br from-slate-950 via-blue-950/90 to-slate-950 p-5 sm:p-7 shadow-2xl">
+      <div class="absolute -right-12 -top-16 h-64 w-64 rounded-full bg-cyan-500/15 blur-3xl pointer-events-none"></div>
+      <div class="relative grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+        <div class="lg:col-span-7 space-y-2.5">
+          <span class="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-500/10 px-3 py-1 text-[10px] sm:text-xs font-bold tracking-wider text-amber-300">
+            OJT FINAL PROJECT • ITI RAMNAGAR, DARBHANGA
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-black leading-tight text-white">
+            3D Motor &amp; Centrifugal Pump Fault Troubleshooter
+          </h2>
+          <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
+            नीचे दिए गए 3D मॉडल, प्रश्न कार्ड या वॉइस बटन पर क्लिक करते ही लिखित उत्तर तुरंत दिखेगा, आवाज़ में सुनाई देगा और 3D मोटर-पंप उसी खराबी को दिखाएगा।
+          </p>
+        </div>
+
+        <div class="lg:col-span-5 grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs sm:text-sm">
+          <div class="rounded-xl border border-cyan-500/30 bg-slate-950/85 p-3">
+            <span class="block text-[11px] text-slate-400">Student Name</span>
+            <strong class="text-white">Gautam Kumar</strong>
+          </div>
+          <div class="rounded-xl border border-cyan-500/30 bg-slate-950/85 p-3">
+            <span class="block text-[11px] text-slate-400">Roll Number</span>
+            <strong class="text-white">20 (F-20)</strong>
+          </div>
+          <div class="rounded-xl border border-cyan-500/30 bg-slate-950/85 p-3">
+            <span class="block text-[11px] text-slate-400">Section</span>
+            <strong class="text-white">F</strong>
+          </div>
+          <div class="rounded-xl border border-emerald-400/40 bg-emerald-950/30 p-3">
+            <span class="block text-[11px] text-emerald-300">Trade</span>
+            <strong class="text-emerald-200">Information Technology (IT)</strong>
+          </div>
+          <div class="rounded-xl border border-amber-400/40 bg-amber-950/30 p-3">
+            <span class="block text-[11px] text-amber-300">Session</span>
+            <strong class="text-amber-200">2025–27</strong>
+          </div>
+          <div class="rounded-xl border border-cyan-500/30 bg-slate-950/85 p-3">
+            <span class="block text-[11px] text-slate-400">Institute</span>
+            <strong class="text-white">ITI Ramnagar, Darbhanga</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         1. INTERACTIVE 3D MOTOR & CENTRIFUGAL PUMP MODEL (फ्रंट पेज के ठीक नीचे)
+         ========================================================================= -->
+    <section id="simulator-3d-section" class="glass-panel rounded-3xl p-4 sm:p-6 border-2 border-sky-400/35 space-y-4 shadow-2xl">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-widest text-cyan-400 font-bold">
+            <i class="fa-solid fa-cube mr-1"></i> Interactive 3D Digital Twin (Three.js WebGL)
+          </span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">
+            3D Induction Motor &amp; Centrifugal Pump Simulator
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-300">
+            360° घुमाएं, ज़ूम करें, Exploded View या X-Ray Cutaway से अंदरूनी पार्ट्स देखें या नीचे किसी फॉल्ट पर क्लिक करें।
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="focusPart3D('stator')" class="px-3 py-2 rounded-xl bg-sky-900/50 hover:bg-sky-800/70 text-sky-300 border border-sky-500/40 text-xs font-bold cursor-pointer">
+            Stator &amp; Coil
+          </button>
+          <button type="button" onclick="focusPart3D('rotor')" class="px-3 py-2 rounded-xl bg-rose-900/50 hover:bg-rose-800/70 text-rose-300 border border-rose-500/40 text-xs font-bold cursor-pointer">
+            Rotor &amp; Bearing
+          </button>
+          <button type="button" onclick="focusPart3D('pump')" class="px-3 py-2 rounded-xl bg-teal-900/50 hover:bg-teal-800/70 text-teal-300 border border-teal-500/40 text-xs font-bold cursor-pointer">
+            Impeller &amp; Pump
+          </button>
+          <button type="button" onclick="toggleCutaway3D()" id="btn-cutaway-3d" class="px-3 py-2 rounded-xl bg-amber-600/30 hover:bg-amber-600/50 text-amber-200 border border-amber-400/50 text-xs font-bold cursor-pointer">
+            <i class="fa-solid fa-eye mr-1"></i> X-Ray Cutaway
+          </button>
+          <button type="button" onclick="toggleExplode3D()" id="btn-explode-3d" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-up-right-and-down-left-from-center"></i>
+            <span id="explode-3d-label">Exploded View</span>
+          </button>
+          <button type="button" onclick="resetCamera3D()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold cursor-pointer">
+            <i class="fa-solid fa-rotate-left mr-1"></i> Reset
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-8 space-y-3">
+          <div id="canvas-box">
+            <canvas id="three-canvas"></canvas>
+            <div class="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none flex-wrap">
+              <span id="sim-badge" class="px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 backdrop-blur-md">
+                STATE: NORMAL RUNNING
+              </span>
+              <span id="part-focus-badge" class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-slate-950/85 text-cyan-300 border border-slate-700">
+                Drag = Rotate • Scroll = Zoom
+              </span>
+            </div>
+            <div class="absolute bottom-3 left-3 right-3 pointer-events-none">
+              <div class="bg-slate-950/85 border border-slate-800 backdrop-blur-md px-3 py-2 rounded-xl text-[11px] text-slate-300 flex flex-wrap gap-x-4 gap-y-1">
+                <span><strong class="text-sky-400">● Blue:</strong> Stator &amp; Cooling Fins</span>
+                <span><strong class="text-amber-400">● Copper:</strong> Winding Coils &amp; Impeller</span>
+                <span><strong class="text-teal-400">● Teal:</strong> Volute Pump Casing</span>
+                <span><strong class="text-rose-400">● Red:</strong> Ball Bearings</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 7 Fault Simulation Buttons -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+            <button type="button" onclick="activateFaultByKey('normal', true)" id="mode-btn-normal" class="mode-btn p-2.5 rounded-xl border border-emerald-400 bg-slate-800 text-left transition cursor-pointer">
+              <div class="text-xs font-bold text-emerald-300"><i class="fa-solid fa-circle-check mr-1"></i>Normal</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">सामान्य चालू</div>
+            </button>
+            <button type="button" onclick="activateFaultByKey('overheat', true)" id="mode-btn-overheat" class="mode-btn p-2.5 rounded-xl border border-slate-800 bg-slate-900 hover:border-rose-500/60 text-left transition cursor-pointer">
+              <div class="text-xs font-bold text-rose-400"><i class="fa-solid fa-fire mr-1"></i>Overheat</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">मोटर गर्म होना</div>
+            </button>
+            <button type="button" onclick="activateFaultByKey('airlock', true)" id="mode-btn-airlock" class="mode-btn p-2.5 rounded-xl border border-slate-800 bg-slate-900 hover:border-cyan-500/60 text-left transition cursor-pointer">
+              <div class="text-xs font-bold text-cyan-400"><i class="fa-solid fa-bubbles mr-1"></i>Air Lock</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">पानी न चढ़ना</div>
+            </button>
+            <button type="button" onclick="activateFaultByKey('bearing', true)" id="mode-btn-bearing" class="mode-btn p-2.5 rounded-xl border border-slate-800 bg-slate-900 hover:border-amber-500/60 text-left transition cursor-pointer">
+              <div class="text-xs font-bold text-amber-400"><i class="fa-solid fa-wave-square mr-1"></i>Bearing</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">कंपन व आवाज़</div>
+            </button>
+            <button type="button" onclick="activateFaultByKey('capacitor', true)" id="mode-btn-capacitor" class="mode-btn p-2.5 rounded-xl border border-slate-800 bg-slate-900 hover:border-yellow-500/60 text-left transition cursor-pointer">
+              <div class="text-xs font-bold text-yellow-300"><i class="fa-solid fa-battery-half mr-1"></i>Capacitor</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">हम्मिंग / जाम</div>
+            </button>
+            <button type="button" onclick="activateFaultByKey('seal_leak', true)" id="mode-btn-seal_leak" class="mode-btn p-2.5 rounded-xl border border-slate-800 bg-slate-900 hover:border-sky-500/60 text-left transition cursor-pointer">
+              <div class="text-xs font-bold text-sky-300"><i class="fa-solid fa-droplet mr-1"></i>Seal Leak</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">पानी टपकना</div>
+            </button>
+            <button type="button" onclick="activateFaultByKey('mcb_voltage', true)" id="mode-btn-mcb_voltage" class="mode-btn col-span-2 sm:col-span-1 p-2.5 rounded-xl border border-slate-800 bg-slate-900 hover:border-purple-500/60 text-left transition cursor-pointer">
+              <div class="text-xs font-bold text-purple-400"><i class="fa-solid fa-bolt mr-1"></i>MCB Trip</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">ट्रिप / वोल्टेज</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Telemetry & Inspector (4 Cols) -->
+        <div class="lg:col-span-4 bg-slate-950/85 border border-cyan-500/30 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+              <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                <i class="fa-solid fa-gauge-high text-cyan-400"></i>
+                <span>Simulated Operating Telemetry</span>
+              </h3>
+              <span class="text-[11px] font-mono text-amber-400">1–2 HP Class</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl">
+                <span class="text-[11px] text-slate-400 block">Speed (RPM)</span>
+                <span id="tele-rpm" class="text-base font-mono font-bold text-cyan-400">2880 RPM</span>
+              </div>
+              <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl">
+                <span class="text-[11px] text-slate-400 block">Winding Temp</span>
+                <span id="tele-temp" class="text-base font-mono font-bold text-emerald-400">46 °C</span>
+              </div>
+              <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl">
+                <span class="text-[11px] text-slate-400 block">Current (Amp)</span>
+                <span id="tele-amp" class="text-base font-mono font-bold text-amber-400">6.8 A</span>
+              </div>
+              <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl">
+                <span class="text-[11px] text-slate-400 block">Water Flow</span>
+                <span id="tele-flow" class="text-base font-mono font-bold text-sky-400">145 LPM</span>
+              </div>
+            </div>
+
+            <div id="part-inspector-box" class="bg-slate-900/95 border border-cyan-500/30 rounded-xl p-3.5 text-xs space-y-1.5">
+              <h4 id="part-inspector-title" class="font-bold text-cyan-300">3D पार्ट्स कैसे काम करते हैं?</h4>
+              <p id="part-inspector-desc" class="text-slate-300 leading-relaxed">
+                <strong>Stator &amp; Copper Winding:</strong> चुंबकीय क्षेत्र बनाता है।<br>
+                <strong>Rotor &amp; Bearings:</strong> शाफ्ट को घुमाते हैं; खराब होने पर कंपन होता है।<br>
+                <strong>Impeller &amp; Volute:</strong> सेंट्रीफ्यूगल बल से पानी ऊपर चढ़ाता है।
+              </p>
+            </div>
+          </div>
+
+          <button type="button" onclick="speakCurrentAnswer()" class="w-full py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-volume-high"></i> वर्तमान समस्या का जवाब आवाज़ में सुनें
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         2. SMART VOICE & QUESTION DIAGNOSTIC BAR (INSTANT WRITTEN + VOICE OUTPUT)
+         ========================================================================= -->
+    <section id="voice-diagnostic-section" class="glass-panel rounded-3xl p-4 sm:p-6 border-2 border-cyan-400/45 shadow-2xl space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <span class="text-[11px] font-mono uppercase tracking-wider text-cyan-400 font-bold">
+            <i class="fa-solid fa-volume-high mr-1"></i> Instant Click-to-Speak &amp; Voice AI Assistant
+          </span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-white">
+            सवाल पर क्लिक करें, बोलें या लिखें — तुरंत नीचे जवाब दिखेगा और आवाज़ में बोलेगा
+          </h2>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="speech-status" class="px-3 py-1 rounded-full text-xs font-mono bg-slate-900 text-emerald-300 border border-emerald-500/40 flex items-center gap-2">
+            <span id="speech-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="speech-status-text">Dual-Engine Audio Ready</span>
+          </span>
+          <button type="button" onclick="speakCurrentAnswer()" id="btn-speak-answer" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow">
+            <i class="fa-solid fa-volume-high"></i> फिर से सुनें (Speak)
+          </button>
+          <button type="button" onclick="stopSpeaking()" id="btn-stop-voice" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white text-xs font-bold border border-slate-700 transition flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-stop"></i> Stop
+          </button>
+        </div>
+      </div>
+
+      <!-- One-Tap Quick Question Buttons -->
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="selectQuestionById('q1', true)" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-rose-950/70 border border-slate-700 hover:border-rose-400 text-xs text-slate-100 font-medium transition cursor-pointer">
+          🔥 1. मोटर गर्म क्यों हो रही है?
+        </button>
+        <button type="button" onclick="selectQuestionById('q2', true)" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-cyan-950/70 border border-slate-700 hover:border-cyan-400 text-xs text-slate-100 font-medium transition cursor-pointer">
+          💧 2. पंप पानी क्यों नहीं उठा रहा?
+        </button>
+        <button type="button" onclick="selectQuestionById('q3', true)" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-amber-950/70 border border-slate-700 hover:border-amber-400 text-xs text-slate-100 font-medium transition cursor-pointer">
+          ⚡ 3. मोटर हम्मिंग करती है पर घूमती नहीं
+        </button>
+        <button type="button" onclick="selectQuestionById('q4', true)" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-orange-950/70 border border-slate-700 hover:border-orange-400 text-xs text-slate-100 font-medium transition cursor-pointer">
+          🔊 4. मोटर में तेज आवाज़ और कंपन
+        </button>
+        <button type="button" onclick="selectQuestionById('q5', true)" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-sky-950/70 border border-slate-700 hover:border-sky-400 text-xs text-slate-100 font-medium transition cursor-pointer">
+          🚰 5. शाफ्ट से पानी लीक हो रहा है
+        </button>
+        <button type="button" onclick="selectQuestionById('q6', true)" class="px-3 py-1.5 rounded-full bg-slate-900 hover:bg-purple-950/70 border border-slate-700 hover:border-purple-400 text-xs text-slate-100 font-medium transition cursor-pointer">
+          🔌 6. MCB बार-बार ट्रिप हो जाती है
+        </button>
+      </div>
+
+      <!-- Custom Question Input + Mic + Diagnose -->
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <div class="relative flex-1">
+          <input
+            type="text"
+            id="custom-query-input"
+            onkeydown="if(event.key==='Enter') handleCustomQuery();"
+            placeholder="अपना सवाल यहाँ लिखें या माइक दबाकर बोलें (उदा. 'मोटर गर्म क्यों होती है?', 'पानी नहीं चढ़ रहा', 'कैपेसिटर कैसे जांचें')..."
+            class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+          />
+        </div>
+        <button
+          type="button"
+          id="btn-mic"
+          onclick="toggleVoiceRecognition()"
+          class="px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm transition flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+        >
+          <i id="mic-icon" class="fa-solid fa-microphone text-base"></i>
+          <span id="mic-label">बोलकर पूछें (Mic)</span>
+        </button>
+        <button
+          type="button"
+          onclick="handleCustomQuery()"
+          class="px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-extrabold text-xs sm:text-sm shadow-lg transition flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+        >
+          <i class="fa-solid fa-magnifying-glass-chart"></i>
+          <span>Ask / Diagnose</span>
+        </button>
+      </div>
+
+      <!-- LIVE ANSWER BOX -->
+      <div id="live-diagnosis-box" class="bg-gradient-to-br from-slate-950 via-slate-900 to-blue-950/70 border-2 border-cyan-400/50 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xl">
+        <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2.5 flex-wrap">
+          <div class="flex items-center gap-2.5 text-cyan-300 font-extrabold text-sm sm:text-base">
+            <i class="fa-solid fa-robot text-lg text-cyan-400"></i>
+            <span id="diag-question-title">नीचे किसी भी प्रश्न पर क्लिक करें या ऊपर पूछें — यहाँ तुरंत लिखित व वॉइस उत्तर आएगा</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <div id="voice-equalizer" class="hidden items-end gap-0.5 h-5 px-2">
+              <span class="eq-bar" style="animation-delay:0s"></span>
+              <span class="eq-bar" style="animation-delay:0.15s"></span>
+              <span class="eq-bar" style="animation-delay:0.3s"></span>
+              <span class="eq-bar" style="animation-delay:0.1s"></span>
+            </div>
+            <span id="diag-fault-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+              3D Mode: READY
+            </span>
+          </div>
+        </div>
+
+        <p id="diag-answer-text" class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+          किसी भी प्रश्न चिप या नीचे दिए गए 10 Q&amp;A कार्ड्स पर क्लिक करते ही यह बॉक्स अपडेट हो जाएगा, 3D मोटर सिम्युलेटर उसी समस्या को दिखाएगा, और आवाज़ में पूरा उत्तर सुनाया जाएगा।
+        </p>
+
+        <div id="diag-details-grid" class="hidden grid-cols-1 md:grid-cols-2 gap-3 pt-1 text-xs">
+          <div class="bg-emerald-950/50 border border-emerald-500/40 rounded-xl p-3.5">
+            <strong class="text-emerald-400 block mb-1 text-xs sm:text-sm"><i class="fa-solid fa-wrench mr-1"></i> चरणबद्ध समाधान (Step-by-Step Fix):</strong>
+            <span id="diag-fix-text" class="text-slate-200 leading-relaxed"></span>
+          </div>
+          <div class="bg-amber-950/50 border border-amber-500/40 rounded-xl p-3.5">
+            <strong class="text-amber-400 block mb-1 text-xs sm:text-sm"><i class="fa-solid fa-shield-halved mr-1"></i> सुरक्षा जांच (Safety Precautions):</strong>
+            <span id="diag-safety-text" class="text-slate-200 leading-relaxed"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         3. CLICKABLE 10 MOTOR & PUMP Q&A CARDS (CLICK -> ANSWER + VOICE + 3D)
+         ========================================================================= -->
+    <section id="qa-section" class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-wider text-amber-400 font-bold">
+            <i class="fa-solid fa-circle-question mr-1"></i> Interactive Click-to-Answer &amp; Voice Cards
+          </span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">
+            मोटर और पंप से जुड़े 10 मुख्य प्रश्न (क्लिक करें — नीचे उत्तर दिखेगा और आवाज़ में बोलेगा)
+          </h2>
+        </div>
+      </div>
+
+      <div id="qa-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         4. MOTOR HP, CURRENT, WIRE GAUGE & MCB SIZE CALCULATOR
+         ========================================================================= -->
+    <section id="calculator-section" class="glass-panel rounded-2xl p-5 sm:p-6 border border-emerald-500/35 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div>
+          <span class="text-xs font-mono uppercase tracking-wider text-emerald-400">
+            <i class="fa-solid fa-calculator mr-1"></i> ITI Electrical Sizing Tool
+          </span>
+          <h2 class="text-lg sm:text-xl font-extrabold text-white mt-0.5">
+            Motor Load, MCB Rating &amp; Copper Wire Size Estimator
+          </h2>
+        </div>
+        <span class="text-xs text-slate-400">मोटर की HP और सप्लाई वोल्टेज चुनकर सही MCB और तार का साइज़ जानें</span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+        <div>
+          <label for="calc-hp" class="block text-xs text-slate-400 mb-1">Motor Power (HP)</label>
+          <select id="calc-hp" onchange="calculateMotorProtection()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-400">
+            <option value="0.5">0.5 HP (370 W)</option>
+            <option value="1" selected>1.0 HP (746 W)</option>
+            <option value="1.5">1.5 HP (1119 W)</option>
+            <option value="2">2.0 HP (1492 W)</option>
+            <option value="3">3.0 HP (2238 W)</option>
+            <option value="5">5.0 HP (3730 W)</option>
+          </select>
+        </div>
+        <div>
+          <label for="calc-phase" class="block text-xs text-slate-400 mb-1">Supply System</label>
+          <select id="calc-phase" onchange="calculateMotorProtection()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-400">
+            <option value="1" selected>Single Phase (230V AC)</option>
+            <option value="3">Three Phase (415V AC)</option>
+          </select>
+        </div>
+        <div>
+          <label for="calc-pf" class="block text-xs text-slate-400 mb-1">Efficiency × Power Factor</label>
+          <select id="calc-pf" onchange="calculateMotorProtection()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-400">
+            <option value="0.68" selected>Standard Rural (0.68)</option>
+            <option value="0.75">High Efficiency (0.75)</option>
+          </select>
+        </div>
+        <button type="button" onclick="calculateMotorProtection()" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition cursor-pointer">
+          Calculate Rating
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+        <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
+          <span class="text-[11px] text-slate-400 block">Full Load Current (FLC)</span>
+          <strong id="res-flc" class="text-lg font-mono text-cyan-400">4.77 A</strong>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
+          <span class="text-[11px] text-slate-400 block">Recommended MCB (C-Curve)</span>
+          <strong id="res-mcb" class="text-lg font-mono text-amber-400">10 Amp (C10)</strong>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
+          <span class="text-[11px] text-slate-400 block">Copper Wire Size</span>
+          <strong id="res-wire" class="text-lg font-mono text-emerald-400">2.5 sq.mm</strong>
+        </div>
+        <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl">
+          <span class="text-[11px] text-slate-400 block">Approx. Running Capacitor</span>
+          <strong id="res-cap" class="text-lg font-mono text-purple-300">25–36 µF</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================================
+         5. DARBHANGA LOCAL TECHNICIANS, HELPLINES & FEEDBACK FORM
+         ========================================================================= -->
+    <section id="darbhanga-section" class="space-y-6">
+      <div class="glass-panel rounded-2xl p-5 border border-rose-500/40 bg-gradient-to-r from-rose-950/60 via-slate-900 to-amber-950/50">
+        <h3 class="text-base sm:text-lg font-extrabold text-rose-300 flex items-center gap-2 mb-3">
+          <i class="fa-solid fa-phone-volume"></i>
+          <span>आपातकालीन हेल्पलाइन नंबर (Emergency &amp; Helpline Numbers)</span>
+        </h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+          <a href="tel:1912" class="bg-slate-950/90 hover:bg-slate-900 border border-amber-500/40 p-3.5 rounded-xl block transition">
+            <span class="text-amber-400 font-mono font-bold block">ELECTRICAL EMERGENCY (NBPDCL)</span>
+            <span class="text-lg font-extrabold text-white">1912</span>
+            <span class="text-slate-400 block mt-0.5">बिजली फॉल्ट, तार टूटने या वोल्टेज शिकायत</span>
+          </a>
+          <a href="tel:112" class="bg-slate-950/90 hover:bg-slate-900 border border-rose-500/40 p-3.5 rounded-xl block transition">
+            <span class="text-rose-400 font-mono font-bold block">FIRE / DISASTER / POLICE</span>
+            <span class="text-lg font-extrabold text-white">112 / 101</span>
+            <span class="text-slate-400 block mt-0.5">शॉर्ट-सर्किट आग, आपदा या आपातकालीन सहायता</span>
+          </a>
+          <a href="tel:108" class="bg-slate-950/90 hover:bg-slate-900 border border-cyan-500/40 p-3.5 rounded-xl block transition">
+            <span class="text-cyan-400 font-mono font-bold block">MEDICAL / AMBULANCE (DMCH)</span>
+            <span class="text-lg font-extrabold text-white">108 / 102</span>
+            <span class="text-slate-400 block mt-0.5">करंट लगने या मेडिकल इमरजेंसी में एम्बुलेंस</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Darbhanga Local Technicians Directory -->
+      <div class="glass-panel rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+          <div>
+            <span class="text-xs font-mono uppercase text-cyan-400">Darbhanga Local Technicians &amp; Engineers</span>
+            <h3 class="text-lg sm:text-xl font-extrabold text-white mt-0.5">
+              दरभंगा के लोकल तकनीशियन और इंजीनियर्स डायरेक्टरी
+            </h3>
+            <p class="mt-1 text-[11px] text-amber-300">संदर्भ सूची: कॉल करने या वर्कशॉप जाने से पहले नंबर और उपलब्धता स्वयं सत्यापित करें।</p>
+          </div>
+          <label for="area-filter" class="sr-only">Filter Darbhanga Area</label>
+          <select id="area-filter" onchange="renderTechDirectory()" class="bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white rounded-xl px-3.5 py-2 focus:outline-none focus:border-cyan-400 cursor-pointer">
+            <option value="ALL">सभी क्षेत्र (Laheriasarai, Sundarpur, Donar, Sakri)</option>
+            <option value="Laheriasarai">Laheriasarai (लहेरियासराय)</option>
+            <option value="Sundarpur">Sundarpur (सुंदरपुर)</option>
+            <option value="Donar">Donar (दोनार)</option>
+            <option value="Sakri">Sakri / Darbhanga (सकरी / दरभंगा)</option>
+          </select>
+        </div>
+
+        <div id="tech-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Feedback Form -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 glass-panel rounded-2xl p-5 sm:p-6">
+          <h3 class="text-lg font-extrabold text-white mb-1">फीडबैक और सुझाव फॉर्म (Feedback Form)</h3>
+          <p class="text-xs text-slate-400 mb-4">
+            वेब ऐप या मोटर-पंप ट्रबलशूटिंग को लेकर अपना फीडबैक दें—आपकी एंट्री सेव होकर दाईं ओर दिखेगी।
+          </p>
+          <form id="feedback-form" onsubmit="handleFeedbackSubmit(event)" class="space-y-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input type="text" id="fb-name" required placeholder="आपका नाम (Your Name) *" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+              <input type="text" id="fb-area" placeholder="क्षेत्र (उदा. Laheriasarai, Sundarpur, Donar)" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <select id="fb-topic" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400">
+                <option value="3D Motor & Voice Assistant">3D Model &amp; Voice Assistant</option>
+                <option value="Pump & Motor Troubleshooting">Fault Troubleshooting Help</option>
+                <option value="MCB & Load Calculator">MCB &amp; Wire Estimator</option>
+                <option value="Darbhanga Technician Directory">Darbhanga Local Directory</option>
+              </select>
+              <select id="fb-rating" class="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400">
+                <option value="5">★★★★★ (5/5 - बहुत बढ़िया)</option>
+                <option value="4">★★★★☆ (4/5 - अच्छा)</option>
+                <option value="3">★★★☆☆ (3/5 - ठीक है)</option>
+              </select>
+            </div>
+            <textarea id="fb-message" rows="3" required placeholder="अपना फीडबैक या सुझाव यहाँ लिखें..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400"></textarea>
+            <button type="submit" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-extrabold text-sm shadow-lg transition cursor-pointer">
+              <i class="fa-solid fa-paper-plane mr-1.5"></i> Save Feedback
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-5 glass-panel rounded-2xl p-5 sm:p-6 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="font-bold text-white text-sm flex items-center gap-2">
+              <i class="fa-solid fa-comments text-emerald-400"></i>
+              <span>Saved Feedback Entries</span>
+            </h4>
+            <div class="flex items-center gap-2">
+              <span id="fb-count" class="text-[11px] font-mono px-2.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300">0 Saved</span>
+              <button type="button" onclick="exportFeedbackCSV()" class="text-[11px] px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 cursor-pointer" title="Download CSV">
+                <i class="fa-solid fa-download"></i> CSV
+              </button>
+            </div>
+          </div>
+          <div id="fb-list" class="space-y-2.5 max-h-72 overflow-y-auto pr-1 text-xs">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-800 bg-slate-950/90 mt-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-6 text-center space-y-1">
+      <p class="text-xs font-bold text-slate-200">3D Motor &amp; Pump Fault Troubleshooter — ITI OJT Project #19</p>
+      <p class="text-[11px] text-slate-400">Prepared by Gautam Kumar • Roll 20 (F-20) • Section F • Trade: Information Technology (IT) • Session: 2025–27 • ITI Ramnagar, Darbhanga</p>
+      <p class="text-[10px] text-slate-500">Educational simulation only. Not a substitute for a licensed electrical technician.</p>
+    </div>
+  </footer>
+
+  <script>
+    /* =========================================================================
+       10 MOTOR & PUMP QUESTIONS KNOWLEDGE BASE
+       ========================================================================= */
+    const FAULT_ITEMS = [
+      {
+        id: 'q1',
+        simMode: 'overheat',
+        badge: '3D Mode: OVERHEAT (Thermal Glow)',
+        title: '1. मोटर चलते-चलते बहुत गर्म (Overheat) क्यों हो जाती है?',
+        keywords: ['garam', 'garm', 'heat', 'overheat', 'hot', 'thermal', 'गम', 'गर्म', 'धुआं', 'smoke', 'तापमान'],
+        cause: 'कम वोल्टेज (Low Voltage), ओवरलोड (Overload), या कूलिंग फैन टूटने तथा बॉडी फिन्स पर धूल जमने से वाइंडिंग की गर्मी बाहर नहीं निकल पाती।',
+        fix: '1. वोल्टेज (210V–240V) और करंट (Ampere) जांचें। 2. कूलिंग फैन कवर और फिन्स साफ करें। 3. पंप पर जरूरत से ज्यादा हेड या लोड न डालें।',
+        safety: 'गर्म मोटर पर सीधे ठंडा पानी कभी न डालें; पहले MCB बंद करें और मोटर को प्राकृतिक रूप से ठंडा होने दें।',
+        spoken_hi: 'मोटर गर्म होने का मुख्य कारण लो वोल्टेज, ओवरलोड, या कूलिंग फैन व फिन्स पर धूल जमना है। समाधान के लिए वोल्टेज जांचें, फैन व फिन्स साफ करें और ओवरलोड कम करें। सुरक्षा के लिए पहले मेन एमसीबी बंद करें और गर्म मोटर पर पानी न डालें।',
+        spoken_en: 'A motor overheats due to low voltage, overload, or clogged cooling fins and fan. Check supply voltage, clean cooling fins, and reduce mechanical overload. Always switch off the MCB first.'
+      },
+      {
+        id: 'q2',
+        simMode: 'airlock',
+        badge: '3D Mode: AIR LOCK (Bubbles / Dry)',
+        title: '2. मोटर घूम रही है लेकिन पंप पानी क्यों नहीं उठा रहा है? (Air Lock)',
+        keywords: ['paani', 'pani', 'water', 'air', 'lock', 'bubbles', 'prime', 'priming', 'foot valve', 'बुलबुले', 'पानी', 'हवा', 'नहीं उठा'],
+        cause: 'सक्शन पाइप या पंप केसिंग में हवा भर जाने (Air Lock) या फुट वाल्व (Foot Valve) लीक होने से वैक्यूम नहीं बन पाता और इम्पेलर केवल हवा घुमाता है।',
+        fix: '1. पंप के ऊपर का प्राइमिंग प्लग खोलकर केसिंग में पूरा पानी भरें। 2. सक्शन पाइप के जोड़ और फुट वाल्व की रबर जांचें। 3. प्लग कसकर चालू करें।',
+        safety: 'बिना पानी के (Dry Run) पंप को देर तक न चलाएं, वरना मैकेनिकल सील जलकर खराब हो सकती है।',
+        spoken_hi: 'पंप केसिंग या सक्शन पाइप में हवा फंसने या फुट वाल्व लीक होने से एयर लॉक हो जाता है। प्राइमिंग प्लग खोलकर पानी भरें और पाइप के जोड़ व फुट वाल्व की जांच करें। बिना पानी के पंप ज्यादा देर न चलाएं।',
+        spoken_en: 'Air lock occurs when air is trapped in the suction line or foot valve leaks. Fill water through the priming plug, tighten pipe joints, and never run the pump dry.'
+      },
+      {
+        id: 'q3',
+        simMode: 'capacitor',
+        badge: '3D Mode: CAPACITOR / HUMMING FAULT',
+        title: '3. मोटर गुनगुन (Humming) करती है लेकिन घूमती क्यों नहीं है?',
+        keywords: ['capacitor', 'condenser', 'humming', 'hum', 'jam', 'start', 'nahi ghum', 'कैपेसिटर', 'कंडेंसर', 'गुनगुन', 'हम्मिंग', 'जाम', 'नहीं घूम'],
+        cause: 'रनिंग/स्टार्टिंग कैपेसिटर कमजोर या खराब होने से स्टार्टिंग टॉर्क नहीं बनता। इसके अलावा इम्पेलर में कचरा फंसने या बेयरिंग जाम होने से भी शाफ्ट रुक जाता है।',
+        fix: '1. पावर बंद करके शाफ्ट को हाथ से घुमाकर देखें कि वह फ्री है या जाम। 2. यदि शाफ्ट फ्री है तो उसी रेटिंग (µF) का नया कैपेसिटर लगाएं।',
+        safety: 'कैपेसिटर को छूने से पहले उसके दोनों टर्मिनलों को इंसुलेटेड पेचकस से डिस्चार्ज करें, क्योंकि बंद मोटर में भी इसमें चार्ज बचा रहता है।',
+        spoken_hi: 'मोटर हम्मिंग करने और न घूमने का मुख्य कारण खराब कैपेसिटर या जाम शाफ्ट है। पहले सप्लाई बंद करके शाफ्ट को हाथ से घुमाएं; अगर शाफ्ट फ्री है तो सही माइक्रोफैराड का नया कैपेसिटर लगाएं।',
+        spoken_en: 'If a motor hums without rotating, the capacitor is likely weak or the shaft is jammed. Turn off power, check if the shaft spins freely by hand, and replace the capacitor with the same microfarad rating.'
+      },
+      {
+        id: 'q4',
+        simMode: 'bearing',
+        badge: '3D Mode: BEARING VIBRATION & NOISE',
+        title: '4. मोटर में तेज आवाज़ और कंपन (Vibration) क्यों होता है?',
+        keywords: ['awaz', 'awaaz', 'sound', 'noise', 'vibration', 'vibrating', 'kampan', 'bearing', 'खड़खड़', 'आवाज', 'आवाज़', 'कंपन', 'बेयरिंग'],
+        cause: 'बॉल बेयरिंग का ग्रीस सूखने या बॉल्स घिस जाने से शाफ्ट में प्ले आ जाती है। फाउंडेशन बोल्ट ढीले होने या इम्पेलर असंतुलित होने से भी कंपन होता है।',
+        fix: '1. सप्लाई बंद कर शाफ्ट को ऊपर-नीचे हिलाकर बेयरिंग प्ले जांचें। 2. बेयरिंग पुलर से पुराना बेयरिंग निकालकर नया लगाएं। 3. बेस बोल्ट टाइट करें।',
+        safety: 'चलती मोटर के शाफ्ट या कूलिंग फैन के पास हाथ या ढीले कपड़े न ले जाएं।',
+        spoken_hi: 'बेयरिंग घिसने, ग्रीस सूखने या बेस बोल्ट ढीले होने से मोटर में तेज आवाज और कंपन होता है। सप्लाई बंद करके घिसा हुआ बेयरिंग बदलें और फाउंडेशन बोल्ट अच्छी तरह कसें।',
+        spoken_en: 'Worn bearings, dry grease, or loose base bolts cause loud noise and vibration. Turn off power, replace worn bearings using a puller, and tighten mounting bolts.'
+      },
+      {
+        id: 'q5',
+        simMode: 'seal_leak',
+        badge: '3D Mode: MECHANICAL SEAL LEAKAGE',
+        title: '5. मोटर और पंप के बीच के जोड़ (Shaft) से पानी क्यों टपकता है?',
+        keywords: ['leak', 'leakage', 'drip', 'seal', 'mechanical seal', 'gland', 'लीक', 'टपक', 'सील', 'पानी निकल'],
+        cause: 'पंप को बिना पानी (Dry Run) चलाने या गंदे/रेतीले पानी के कारण मैकेनिकल सील (Mechanical Seal) की कार्बन/सिरेमिक रिंग घिस जाती है।',
+        fix: '1. पंप केसिंग खोलकर इम्पेलर बाहर निकालें। 2. पुरानी मैकेनिकल सील और रबर ग्रोमेट बदलकर नई सील लगाएं। 3. सक्शन पाइप में स्ट्रेनर (जाली) लगाएं।',
+        safety: 'सीलिंग लीक होने पर पानी मोटर वाइंडिंग में जा सकता है जिससे करंट का खतरा होता है; तुरंत पंप बंद कर सील बदलें।',
+        spoken_hi: 'ड्राई रन या रेतीले पानी के कारण पंप की मैकेनिकल सील घिस जाती है, जिससे शाफ्ट के पास से पानी टपकता है। इम्पेलर खोलकर नई मैकेनिकल सील लगाएं ताकि पानी मोटर वाइंडिंग तक न पहुंचे।',
+        spoken_en: 'Water dripping between the motor and pump indicates a worn mechanical seal caused by dry running or sand. Replace the mechanical seal promptly so water does not enter the motor windings.'
+      },
+      {
+        id: 'q6',
+        simMode: 'mcb_voltage',
+        badge: '3D Mode: MCB TRIP / SHORT CIRCUIT',
+        title: '6. मोटर चालू करते ही MCB बार-बार ट्रिप क्यों हो जाती है?',
+        keywords: ['mcb', 'trip', 'tripping', 'short', 'fuse', 'breaker', 'ट्रिप', 'शॉर्ट', 'फ्यूज'],
+        cause: 'वाइंडिंग का इंसुलेशन जलने (Short/Earth Fault), कैपेसिटर शॉर्ट होने, या कम क्षमता (Ampere) की MCB लगी होने से करंट बढ़ते ही MCB ट्रिप हो जाती है।',
+        fix: '1. टर्मिनल बॉक्स और कैपेसिटर तारों को जांचें कि कहीं तार आपस में चिपके तो नहीं हैं। 2. Megger से वाइंडिंग इंसुलेशन चेक कराएं। 3. C-Curve की सही MCB लगाएं।',
+        safety: 'ट्रिप हुई MCB को बार-बार जबरन ऊपर न उठाएं; पहले शॉर्ट-सर्किट या अर्थ फॉल्ट की जांच कराएं।',
+        spoken_hi: 'शॉर्ट सर्किट, अर्थ फॉल्ट, शॉर्ट कैपेसिटर या कमजोर एमसीबी होने पर मोटर चालू करते ही एमसीबी ट्रिप हो जाती है। तारों और इंसुलेशन की जांच कराएं और एमसीबी को बार-बार जबरन ऑन न करें।',
+        spoken_en: 'An MCB trips immediately due to winding short circuits, earth faults, a shorted capacitor, or an undersized breaker. Inspect wiring and insulation before resetting.'
+      },
+      {
+        id: 'q7',
+        simMode: 'mcb_voltage',
+        badge: '3D Mode: EARTH LEAKAGE / SHOCK',
+        title: '7. मोटर की बॉडी या पानी के नल में हल्का करंट (Shock) क्यों लगता है?',
+        keywords: ['shock', 'current', 'body', 'earth', 'earthing', 'leakage', 'करंट', 'झटका', 'अर्थिंग', 'बॉडी'],
+        cause: 'वाइंडिंग की नमी या इंसुलेशन कटने से फेज तार बॉडी से छू जाता है और घर/बोरिंग की अर्थिंग (Earthing) खराब या टूटी होती है।',
+        fix: '1. टेस्टर और मल्टीमीटर से बॉडी लीकेज वोल्टेज जांचें। 2. मोटर की बॉडी को मजबूत कॉपर/GI अर्थिंग तार से जोड़ें। 3. नमी हो तो वाइंडिंग सुखाकर वार्निश कराएं।',
+        safety: 'यदि बॉडी में करंट आ रहा हो तो गीले हाथों से मोटर या पाइप बिल्कुल न छुएं; तुरंत मेन सप्लाई काटें।',
+        spoken_hi: 'वाइंडिंग में नमी या इंसुलेशन कटने और अर्थिंग न होने के कारण मोटर की बॉडी में करंट आता है। तुरंत मेन सप्लाई बंद करें, वाइंडिंग इंसुलेशन ठीक कराएं और मोटर को पक्की अर्थिंग से जोड़ें।',
+        spoken_en: 'Electric shock from the motor body is caused by damaged winding insulation or moisture combined with missing earthing. Cut power immediately, repair insulation, and connect proper earthing.'
+      },
+      {
+        id: 'q8',
+        simMode: 'overheat',
+        badge: '3D Mode: LOW VOLTAGE / HIGH CURRENT',
+        title: '8. लो-वोल्टेज (Low Voltage) में मोटर चलाने से क्या नुकसान होता है?',
+        keywords: ['voltage', 'volt', 'low voltage', 'high current', 'stabilizer', 'वोल्टेज', 'कम वोल्टेज', 'स्टेबलाइजर'],
+        cause: 'मोटर को वही पावर देने के लिए कम वोल्टेज पर अधिक करंट (Ampere) खींचना पड़ता है, जिससे कॉपर वाइंडिंग तेजी से गर्म होकर जल सकती है।',
+        fix: '1. वोल्टमीटर से सप्लाई वोल्टेज जांचें (180V से कम हो तो मोटर न चलाएं)। 2. उचित KVA का वोल्टेज स्टेबलाइजर या केबल का मोटा गेज उपयोग करें।',
+        safety: '170V–180V से कम वोल्टेज पर लगातार मोटर चलाने से वाइंडिंग का इंसुलेशन पिघल सकता है।',
+        spoken_hi: 'कम वोल्टेज पर मोटर को पूरा लोड चलाने के लिए ज्यादा करंट खींचना पड़ता है, जिससे वाइंडिंग गर्म होकर जल सकती है। 180 वोल्ट से कम सप्लाई पर मोटर न चलाएं या उचित स्टेबलाइजर लगाएं।',
+        spoken_en: 'Running a motor at low voltage forces it to draw higher current, overheating and burning the copper windings. Avoid running below 180V or use an appropriate voltage stabilizer.'
+      },
+      {
+        id: 'q9',
+        simMode: 'airlock',
+        badge: '3D Mode: LOW DISCHARGE / HEAD ISSUE',
+        title: '9. पंप पहले की तुलना में कम पानी या कम प्रेशर क्यों दे रहा है?',
+        keywords: ['kam pani', 'pressure', 'slow', 'flow', 'impeller', 'strainer', 'कम पानी', 'प्रेशर', 'धीमा', 'कचरा'],
+        cause: 'फुट वाल्व की जाली (Strainer) में कचरा या काई फंसने, इम्पेलर के ब्लेड घिसने, या लो-वोल्टेज के कारण मोटर के RPM कम होने से पानी का डिस्चार्ज घट जाता है।',
+        fix: '1. सक्शन पाइप निकालकर फुट वाल्व की जाली साफ करें। 2. वोल्टेज और मोटर RPM जांचें। 3. बहुत पुराना पंप हो तो घिसा हुआ इम्पेलर बदलें।',
+        safety: 'सक्शन पाइप खोलते समय भारी पाइप को सुरक्षित सहारा दें और बिजली सप्लाई बंद रखें।',
+        spoken_hi: 'फुट वाल्व की जाली में कचरा फंसने, इम्पेलर घिसने या कम वोल्टेज से आरपीएम घटने के कारण पानी का प्रेशर कम हो जाता है। फुट वाल्व की जाली साफ करें और वोल्टेज की जांच करें।',
+        spoken_en: 'Low water pressure is caused by a clogged foot valve strainer, worn impeller blades, or reduced motor RPM due to low voltage. Clean the strainer and check supply voltage.'
+      },
+      {
+        id: 'q10',
+        simMode: 'normal',
+        badge: '3D Mode: PREVENTIVE MAINTENANCE',
+        title: '10. मोटर और पंप की उम्र 10 साल तक बढ़ाने के लिए क्या रखरखाव करें?',
+        keywords: ['normal', 'maintenance', 'service', 'life', 'care', 'रखरखाव', 'सर्विस', 'उम्र', 'सही'],
+        cause: 'नियमित सफाई, सही वोल्टेज, सूखी हवादार जगह पर इंस्टॉलेशन और समय पर बेयरिंग व सील की जांच से मोटर 10+ वर्षों तक बिना बड़े फॉल्ट के चलती है।',
+        fix: '1. हर 3 महीने में कूलिंग फैन और बॉडी फिन्स की धूल साफ करें। 2. बारिश या नमी से बचाने के लिए शेड बनाएं। 3. सही रेटिंग की MCB और अर्थिंग रखें।',
+        safety: 'हर मेंटेनेंस से पहले मेन स्विच ऑफ रखें और गीले फर्श पर खड़े होकर स्विच न छुएं।',
+        spoken_hi: 'मोटर और पंप की लंबी उम्र के लिए हर तीन महीने में कूलिंग फिन्स साफ करें, नमी से बचाएं, सही रेटिंग की एमसीबी व अर्थिंग रखें और बिना पानी के पंप न चलाएं।',
+        spoken_en: 'To extend motor and pump life, clean cooling fins every three months, protect from rain and moisture, maintain proper MCB and earthing, and never run the pump dry.'
+      }
+    ];
+
+    let currentFaultItem = null;
+    let currentSimMode = 'normal';
+    let lastSpokenText = '';
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3800);
+    }
+    function hideToast() {
+      document.getElementById('toast').classList.add('hidden');
+    }
+
+    /* =========================================================================
+       DUAL-ENGINE VOICE SYSTEM (NATIVE WEB SPEECH + ONLINE HINDI TTS FALLBACK)
+       ========================================================================= */
+    let recognition = null;
+    let isRecognizing = false;
+    let cachedVoices = [];
+    let speechQueue = [];
+    let isSpeakingQueue = false;
+    let fallbackAudioEl = null;
+
+    function refreshVoices() {
+      if ('speechSynthesis' in window) {
+        try {
+          cachedVoices = window.speechSynthesis.getVoices() || [];
+        } catch (_) {}
+      }
+    }
+    if ('speechSynthesis' in window) {
+      refreshVoices();
+      window.speechSynthesis.onvoiceschanged = refreshVoices;
+    }
+
+    function getSelectedVoiceLang() {
+      const sel = document.getElementById('voice-lang-select');
+      return sel ? sel.value : 'hi-IN';
+    }
+
+    function onVoiceLangChange() {
+      const lang = getSelectedVoiceLang();
+      if (recognition) recognition.lang = lang;
+      showToast(lang === 'hi-IN' ? 'आवाज़ की भाषा हिंदी (hi-IN) चुनी गई।' : 'Voice language set to English (en-IN).');
+    }
+
+    function setVoiceVisualState(isPlaying, labelText) {
+      const statusText = document.getElementById('speech-status-text');
+      const dot = document.getElementById('speech-dot');
+      const eq = document.getElementById('voice-equalizer');
+      if (statusText) statusText.textContent = labelText;
+      if (dot) {
+        dot.className = isPlaying
+          ? 'w-2 h-2 rounded-full bg-cyan-400 animate-ping'
+          : 'w-2 h-2 rounded-full bg-emerald-400';
+      }
+      if (eq) {
+        if (isPlaying) {
+          eq.classList.remove('hidden');
+          eq.classList.add('flex');
+        } else {
+          eq.classList.add('hidden');
+          eq.classList.remove('flex');
+        }
+      }
+    }
+
+    function pickBestVoice(lang) {
+      if (!cachedVoices.length) refreshVoices();
+      const target = lang.toLowerCase();
+      const prefix = target.slice(0, 2);
+      return (
+        cachedVoices.find(v => v.lang && v.lang.toLowerCase() === target) ||
+        cachedVoices.find(v => v.lang && v.lang.toLowerCase().startsWith(prefix)) ||
+        cachedVoices.find(v => v.default) ||
+        cachedVoices[0] ||
+        null
+      );
+    }
+
+    function splitIntoChunks(text, maxLen = 175) {
+      const sentences = String(text || '')
+        .split(/(?<=[।.!?])\s+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+      const chunks = [];
+      for (const s of sentences) {
+        if (s.length <= maxLen) {
+          chunks.push(s);
+        } else {
+          const words = s.split(' ');
+          let cur = '';
+          for (const w of words) {
+            if ((cur + ' ' + w).trim().length > maxLen) {
+              if (cur) chunks.push(cur.trim());
+              cur = w;
+            } else {
+              cur = (cur + ' ' + w).trim();
+            }
+          }
+          if (cur) chunks.push(cur.trim());
+        }
+      }
+      return chunks;
+    }
+
+    function playCloudTTSQueue(chunks, langCode) {
+      if (!chunks.length) {
+        isSpeakingQueue = false;
+        setVoiceVisualState(false, 'Dual-Engine Audio Ready');
+        return;
+      }
+      const part = chunks.shift();
+      const tl = langCode.startsWith('hi') ? 'hi' : 'en';
+      const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${tl}&q=${encodeURIComponent(part)}`;
+
+      if (fallbackAudioEl) {
+        try { fallbackAudioEl.pause(); } catch (_) {}
+      }
+      fallbackAudioEl = new Audio(url);
+      fallbackAudioEl.onplay = () => {
+        isSpeakingQueue = true;
+        setVoiceVisualState(true, tl === 'hi' ? 'आवाज़ चल रही है (Audio)…' : 'Speaking Answer…');
+      };
+      fallbackAudioEl.onended = () => playCloudTTSQueue(chunks, langCode);
+      fallbackAudioEl.onerror = () => {
+        isSpeakingQueue = false;
+        setVoiceVisualState(false, 'Written Answer Ready');
+      };
+      fallbackAudioEl.play().catch(() => {
+        isSpeakingQueue = false;
+        setVoiceVisualState(false, 'Written Answer Ready');
+      });
+    }
+
+    function speakNativeQueue(lang) {
+      if (!speechQueue.length) {
+        isSpeakingQueue = false;
+        setVoiceVisualState(false, 'Dual-Engine Audio Ready');
+        return;
+      }
+      const chunk = speechQueue.shift();
+      const utt = new SpeechSynthesisUtterance(chunk);
+      utt.lang = lang;
+      utt.rate = 0.95;
+      utt.pitch = 1;
+      const voice = pickBestVoice(lang);
+      if (voice) utt.voice = voice;
+
+      let started = false;
+      const fallbackWatchdog = setTimeout(() => {
+        if (!started) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+          playCloudTTSQueue([chunk, ...speechQueue], lang);
+          speechQueue = [];
+        }
+      }, 900);
+
+      utt.onstart = () => {
+        started = true;
+        clearTimeout(fallbackWatchdog);
+        isSpeakingQueue = true;
+        setVoiceVisualState(true, lang.startsWith('hi') ? 'आवाज़ में जवाब चल रहा है…' : 'Speaking Answer…');
+      };
+      utt.onend = () => {
+        clearTimeout(fallbackWatchdog);
+        speakNativeQueue(lang);
+      };
+      utt.onerror = (ev) => {
+        clearTimeout(fallbackWatchdog);
+        if (ev && (ev.error === 'canceled' || ev.error === 'interrupted')) {
+          isSpeakingQueue = false;
+          return;
+        }
+        playCloudTTSQueue([chunk, ...speechQueue], lang);
+        speechQueue = [];
+      };
+      window.speechSynthesis.speak(utt);
+    }
+
+    function speakText(text, langOverride = null) {
+      const cleanText = String(text || '').trim();
+      if (!cleanText) return;
+      const lang = langOverride || getSelectedVoiceLang();
+
+      stopSpeaking(false);
+      const chunks = splitIntoChunks(cleanText, 170);
+
+      if ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
+        try {
+          speechQueue = chunks.slice();
+          window.speechSynthesis.resume();
+          speakNativeQueue(lang);
+          return;
+        } catch (_) {}
+      }
+      playCloudTTSQueue(chunks, lang);
+    }
+
+    function speakCurrentAnswer() {
+      const item = currentFaultItem || FAULT_ITEMS[0];
+      const isHi = getSelectedVoiceLang().startsWith('hi');
+      lastSpokenText = isHi ? item.spoken_hi : item.spoken_en;
+      speakText(lastSpokenText, isHi ? 'hi-IN' : 'en-IN');
+    }
+
+    function stopSpeaking(resetLabel = true) {
+      speechQueue = [];
+      isSpeakingQueue = false;
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+      if (fallbackAudioEl) {
+        try { fallbackAudioEl.pause(); fallbackAudioEl.currentTime = 0; } catch (_) {}
+      }
+      if (recognition && isRecognizing) {
+        try { recognition.stop(); } catch (_) {}
+      }
+      if (resetLabel) setVoiceVisualState(false, 'Voice Stopped');
+    }
+
+    function toggleVoiceRecognition() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showToast('इस ब्राउज़र में माइक उपलब्ध नहीं है। नीचे किसी भी सवाल पर क्लिक करें या टाइप करके पूछें!');
+        return;
+      }
+      if (isRecognizing && recognition) {
+        try { recognition.stop(); } catch (_) {}
+        return;
+      }
+
+      try {
+        recognition = new SpeechRec();
+        recognition.lang = getSelectedVoiceLang();
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.maxAlternatives = 1;
+        const micBtn = document.getElementById('btn-mic');
+        const micLabel = document.getElementById('mic-label');
+        let finalTranscript = '';
+
+        recognition.onstart = () => {
+          isRecognizing = true;
+          micBtn.classList.add('mic-listening');
+          micLabel.textContent = 'सुन रहा हूँ… (Stop)';
+          setVoiceVisualState(true, recognition.lang.startsWith('hi') ? 'माइक चालू — बोलें…' : 'Listening — speak now…');
+        };
+        recognition.onresult = (event) => {
+          let interim = '';
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const tr = event.results[i][0].transcript;
+            if (event.results[i].isFinal) finalTranscript += tr;
+            else interim += tr;
+          }
+          const inputEl = document.getElementById('custom-query-input');
+          if (inputEl) inputEl.value = (finalTranscript || interim).trim();
+          if (finalTranscript.trim()) {
+            const q = finalTranscript.trim();
+            finalTranscript = '';
+            handleCustomQuery(q);
+          }
+        };
+        recognition.onerror = (event) => {
+          const map = {
+            'not-allowed': 'माइक्रोफोन अनुमति बंद है। कृपया नीचे दिए सवालों पर क्लिक करें या लिखकर पूछें।',
+            'no-speech': 'आवाज़ सुनाई नहीं दी। माइक दबाकर स्पष्ट बोलें या सवाल पर क्लिक करें।',
+            'audio-capture': 'माइक्रोफोन उपलब्ध नहीं है। सवाल पर क्लिक करके उत्तर सुनें।',
+            'network': 'स्पीच पहचानने के लिए इंटरनेट कनेक्शन जांचें।'
+          };
+          showToast(map[event.error] || 'माइक से सवाल नहीं लिया जा सका। कृपया सवाल पर क्लिक करें।');
+        };
+        recognition.onend = () => {
+          isRecognizing = false;
+          micBtn.classList.remove('mic-listening');
+          micLabel.textContent = 'बोलकर पूछें (Mic)';
+          if (!isSpeakingQueue) setVoiceVisualState(false, 'Dual-Engine Audio Ready');
+        };
+        recognition.start();
+      } catch (err) {
+        isRecognizing = false;
+        showToast('माइक शुरू नहीं हो सका। कृपया नीचे किसी प्रश्न पर क्लिक करें।');
+      }
+    }
+
+    /* =========================================================================
+       CLICK-TO-ANSWER + WRITTEN + VOICE + 3D SYNC ENGINE
+       ========================================================================= */
+    function matchFaultFromText(rawText) {
+      const q = (rawText || '').toLowerCase().trim();
+      if (!q) return null;
+
+      let bestItem = null;
+      let bestScore = 0;
+
+      for (const item of FAULT_ITEMS) {
+        let score = 0;
+        for (const kw of item.keywords) {
+          if (q.includes(kw.toLowerCase())) {
+            score += kw.length > 3 ? 3 : 1;
+          }
+        }
+        if (score > bestScore) {
+          bestScore = score;
+          bestItem = item;
+        }
+      }
+
+      if (bestItem && bestScore > 0) return bestItem;
+
+      return {
+        id: 'custom',
+        simMode: 'normal',
+        badge: '3D Mode: GENERAL DIAGNOSTIC',
+        title: 'सामान्य मोटर और पंप प्राथमिक जांच (General Check)',
+        cause: `आपके प्रश्न "${rawText}" के लिए सबसे पहले सप्लाई वोल्टेज (~230V), शाफ्ट की फ्री मूवमेंट, कैपेसिटर की स्थिति और पंप प्राइमिंग की जांच करनी चाहिए।`,
+        fix: '1. मेन MCB बंद कर शाफ्ट को हाथ से घुमाकर देखें। 2. वोल्टमीटर से सप्लाई वोल्टेज चेक करें। 3. पंप में पानी भरकर प्राइमिंग करें।',
+        safety: 'किसी भी तार या कैपेसिटर को छूने से पहले मेन सप्लाई बंद करना अनिवार्य है।',
+        spoken_hi: 'आपके सवाल के लिए सबसे पहले सप्लाई वोल्टेज, शाफ्ट की फ्री मूवमेंट, कैपेसिटर और पंप प्राइमिंग की जांच करें। जांच से पहले मेन एमसीबी बंद रखें।',
+        spoken_en: 'For this question, first check supply voltage, free shaft rotation, capacitor health, and pump priming. Always turn off the main MCB before inspection.'
+      };
+    }
+
+    function applyFaultItem(item, userQuestion = null, autoSpeak = true, scrollToAnswer = false) {
+      currentFaultItem = item;
+      currentSimMode = item.simMode;
+
+      const box = document.getElementById('live-diagnosis-box');
+      document.getElementById('diag-question-title').textContent = userQuestion
+        ? `सवाल: "${userQuestion}" → ${item.title}`
+        : `चुना गया सवाल: ${item.title}`;
+      document.getElementById('diag-fault-badge').textContent = item.badge;
+      document.getElementById('diag-answer-text').innerHTML = `<strong class="text-cyan-300">मुख्य कारण (Root Cause):</strong> ${item.cause}`;
+      document.getElementById('diag-fix-text').textContent = item.fix;
+      document.getElementById('diag-safety-text').textContent = item.safety;
+
+      const gridEl = document.getElementById('diag-details-grid');
+      gridEl.classList.remove('hidden');
+      gridEl.classList.add('grid');
+
+      document.querySelectorAll('.qa-card-item').forEach(card => {
+        card.classList.remove('border-cyan-400', 'ring-2', 'ring-cyan-400/50', 'bg-slate-900');
+        card.classList.add('border-slate-800');
+      });
+      const activeCard = document.getElementById(`qa-card-${item.id}`);
+      if (activeCard) {
+        activeCard.classList.remove('border-slate-800');
+        activeCard.classList.add('border-cyan-400', 'ring-2', 'ring-cyan-400/50', 'bg-slate-900');
+      }
+
+      highlightModeButton(item.simMode);
+      setThreeFaultVisuals(item.simMode);
+
+      if (scrollToAnswer && box) {
+        box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      const isHi = getSelectedVoiceLang().startsWith('hi');
+      lastSpokenText = isHi ? item.spoken_hi : item.spoken_en;
+      if (autoSpeak) {
+        speakText(lastSpokenText, isHi ? 'hi-IN' : 'en-IN');
+      }
+    }
+
+    function selectQuestionById(id, scrollToAnswer = true) {
+      const item = FAULT_ITEMS.find(x => x.id === id) || FAULT_ITEMS[0];
+      const inputEl = document.getElementById('custom-query-input');
+      if (inputEl) inputEl.value = item.title;
+      applyFaultItem(item, null, true, scrollToAnswer);
+    }
+
+    function highlightModeButton(modeKey) {
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        btn.classList.remove('border-cyan-400', 'bg-slate-800');
+        btn.classList.add('border-slate-800', 'bg-slate-900');
+      });
+      const activeBtn = document.getElementById(`mode-btn-${modeKey}`);
+      if (activeBtn) {
+        activeBtn.classList.remove('border-slate-800', 'bg-slate-900');
+        activeBtn.classList.add('border-cyan-400', 'bg-slate-800');
+      }
+    }
+
+    function activateFaultByKey(modeKey, autoSpeak = true) {
+      const item = FAULT_ITEMS.find(f => f.simMode === modeKey) || FAULT_ITEMS[9];
+      applyFaultItem(item, null, autoSpeak, false);
+    }
+
+    function handleCustomQuery(overrideText = null) {
+      const inputEl = document.getElementById('custom-query-input');
+      const text = typeof overrideText === 'string' ? overrideText : (inputEl ? inputEl.value.trim() : '');
+      if (!text) {
+        showToast('कृपया पहले कोई सवाल लिखें या किसी प्रश्न पर क्लिक करें!');
+        return;
+      }
+      if (inputEl && typeof overrideText === 'string') {
+        inputEl.value = overrideText;
+      }
+      const matched = matchFaultFromText(text);
+      applyFaultItem(matched, text, true, true);
+    }
+
+    function renderQACards() {
+      const grid = document.getElementById('qa-cards-grid');
+      grid.innerHTML = FAULT_ITEMS.map(item => `
+        <article
+          id="qa-card-${item.id}"
+          role="button" tabindex="0"
+          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();selectQuestionById('${item.id}', true)}"
+          onclick="selectQuestionById('${item.id}', true)"
+          class="qa-card-item glass-panel rounded-2xl p-5 border border-slate-800 hover:border-cyan-400/80 transition flex flex-col justify-between space-y-3 cursor-pointer group"
+        >
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                ${item.simMode.toUpperCase()}
+              </span>
+              <span class="text-xs text-emerald-400 font-bold group-hover:translate-x-0.5 transition">
+                <i class="fa-solid fa-volume-high mr-1"></i>क्लिक कर सुनें
+              </span>
+            </div>
+            <h3 class="font-extrabold text-white text-sm sm:text-base leading-snug group-hover:text-cyan-300 transition">
+              ${item.title}
+            </h3>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              <strong class="text-amber-300">कारण:</strong> ${item.cause}
+            </p>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              <strong class="text-emerald-300">समाधान:</strong> ${item.fix}
+            </p>
+          </div>
+          <div class="pt-2 border-t border-slate-800 text-[11px] text-rose-300 flex items-start gap-1.5">
+            <i class="fa-solid fa-triangle-exclamation mt-0.5 shrink-0"></i>
+            <span>${item.safety}</span>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    /* =========================================================================
+       MOTOR HP, MCB & WIRE CALCULATOR
+       ========================================================================= */
+    function calculateMotorProtection() {
+      const hp = parseFloat(document.getElementById('calc-hp').value) || 1;
+      const phase = parseInt(document.getElementById('calc-phase').value, 10) || 1;
+      const effPf = parseFloat(document.getElementById('calc-pf').value) || 0.68;
+
+      const watts = hp * 746;
+      const flc = phase === 1
+        ? watts / (230 * effPf)
+        : watts / (1.732 * 415 * effPf);
+
+      const mcbSteps = [6, 10, 16, 20, 25, 32, 40];
+      const recommendedMcb = mcbSteps.find(a => a >= flc * 1.6) || 40;
+
+      let wireSize = '1.5 sq.mm';
+      if (flc > 18) wireSize = '6.0 sq.mm';
+      else if (flc > 12) wireSize = '4.0 sq.mm';
+      else if (flc > 6) wireSize = '2.5 sq.mm';
+
+      const capMap = {
+        '0.5': '15–20 µF',
+        '1': '25–36 µF',
+        '1.5': '36–45 µF',
+        '2': '45–50 µF',
+        '3': '50–60 µF',
+        '5': '3-Phase (No Cap)'
+      };
+
+      document.getElementById('res-flc').textContent = `${flc.toFixed(2)} A`;
+      document.getElementById('res-mcb').textContent = `${recommendedMcb} Amp (C${recommendedMcb})`;
+      document.getElementById('res-wire').textContent = wireSize;
+      document.getElementById('res-cap').textContent = phase === 3 ? '3-Phase (No Cap)' : (capMap[String(hp)] || '36 µF');
+    }
+
+    /* =========================================================================
+       THREE.JS 3D MOTOR & CENTRIFUGAL PUMP MODEL (WITH X-RAY CUTAWAY)
+       ========================================================================= */
+    let scene, camera, renderer, assemblyGroup, rotorGroup, fanGroup, impellerGroup, pumpGroup, sealRing;
+    let statorMat, pumpMat, sealMat, glowLight;
+    let smokeParticles = [], bubbleParticles = [], leakDrops = [];
+    let isExploded3D = false;
+    let isCutaway3D = false;
+    let explodeProgress = 0;
+    let isDragging3D = false;
+    let prevPos3D = { x: 0, y: 0 };
+    let targetRotY = 0.55;
+    let targetRotX = 0.28;
+    let targetZoom = 8.4;
+
+    function initThreeMotorPump() {
+      const box = document.getElementById('canvas-box');
+      const canvas = document.getElementById('three-canvas');
+      if (typeof THREE === 'undefined' || !box || !canvas) return;
+
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+        renderer.setSize(box.clientWidth, box.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(42, box.clientWidth / box.clientHeight, 0.1, 100);
+        camera.position.set(0, 1.5, targetZoom);
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+        const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
+        keyLight.position.set(6, 9, 7);
+        scene.add(keyLight);
+
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.85);
+        rimLight.position.set(-6, 3, -5);
+        scene.add(rimLight);
+
+        glowLight = new THREE.PointLight(0xff3b30, 0, 7);
+        glowLight.position.set(-1.1, 0.5, 0.9);
+        scene.add(glowLight);
+
+        const grid = new THREE.GridHelper(13, 26, 0x06b6d4, 0x1e293b);
+        grid.position.y = -1.25;
+        scene.add(grid);
+
+        assemblyGroup = new THREE.Group();
+        scene.add(assemblyGroup);
+
+        const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.32 });
+        statorMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.6, roughness: 0.28, transparent: true, opacity: 1.0 });
+        const copperMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.88, roughness: 0.22 });
+        const steelMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.92, roughness: 0.18 });
+        pumpMat = new THREE.MeshStandardMaterial({ color: 0x0d9488, metalness: 0.52, roughness: 0.28, transparent: true, opacity: 0.84 });
+        const bearingMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, metalness: 0.65, roughness: 0.28 });
+        const fanMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.35, roughness: 0.4 });
+        sealMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.4, roughness: 0.3 });
+
+        const base = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.22, 2.1), darkMat);
+        base.position.set(0, -1.1, 0);
+        assemblyGroup.add(base);
+
+        const statorGroup = new THREE.Group();
+        statorGroup.position.set(-1.15, 0.2, 0);
+        assemblyGroup.add(statorGroup);
+
+        const statorBody = new THREE.Mesh(new THREE.CylinderGeometry(1.04, 1.04, 2.2, 36), statorMat);
+        statorBody.rotation.z = Math.PI / 2;
+        statorGroup.add(statorBody);
+
+        for (let i = 0; i < 20; i++) {
+          const angle = (i / 20) * Math.PI * 2;
+          const fin = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.08, 0.14), statorMat);
+          fin.position.set(0, Math.cos(angle) * 1.08, Math.sin(angle) * 1.08);
+          fin.rotation.x = -angle;
+          statorGroup.add(fin);
+        }
+
+        const tBox = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.42, 0.68), darkMat);
+        tBox.position.set(0, 1.24, 0);
+        statorGroup.add(tBox);
+
+        const capCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.66, 20), steelMat);
+        capCyl.rotation.z = Math.PI / 2;
+        capCyl.position.set(0, 1.24, 0.48);
+        statorGroup.add(capCyl);
+
+        const coilA = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.16, 14, 30), copperMat);
+        coilA.rotation.y = Math.PI / 2;
+        coilA.position.set(0.96, 0, 0);
+        statorGroup.add(coilA);
+
+        const coilB = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.16, 14, 30), copperMat);
+        coilB.rotation.y = Math.PI / 2;
+        coilB.position.set(-0.96, 0, 0);
+        statorGroup.add(coilB);
+
+        rotorGroup = new THREE.Group();
+        rotorGroup.position.set(0, 0.2, 0);
+        assemblyGroup.add(rotorGroup);
+
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 5.1, 24), steelMat);
+        shaft.rotation.z = Math.PI / 2;
+        shaft.position.set(-0.2, 0, 0);
+        rotorGroup.add(shaft);
+
+        const rotorCore = new THREE.Mesh(new THREE.CylinderGeometry(0.63, 0.63, 1.5, 28), steelMat);
+        rotorCore.rotation.z = Math.PI / 2;
+        rotorCore.position.set(-1.15, 0, 0);
+        rotorGroup.add(rotorCore);
+
+        const rearBearing = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.085, 14, 24), bearingMat);
+        rearBearing.rotation.y = Math.PI / 2;
+        rearBearing.position.set(-2.25, 0, 0);
+        rotorGroup.add(rearBearing);
+
+        const frontBearing = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.085, 14, 24), bearingMat);
+        frontBearing.rotation.y = Math.PI / 2;
+        frontBearing.position.set(0.18, 0, 0);
+        rotorGroup.add(frontBearing);
+
+        sealRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 12, 24), sealMat);
+        sealRing.rotation.y = Math.PI / 2;
+        sealRing.position.set(0.92, 0.2, 0);
+        assemblyGroup.add(sealRing);
+
+        fanGroup = new THREE.Group();
+        fanGroup.position.set(-2.6, 0.2, 0);
+        assemblyGroup.add(fanGroup);
+
+        const blades = new THREE.Group();
+        for (let b = 0; b < 10; b++) {
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.74, 0.06), fanMat);
+          blade.rotation.x = (b / 10) * Math.PI;
+          blades.add(blade);
+        }
+        fanGroup.add(blades);
+        fanGroup.userData.blades = blades;
+
+        impellerGroup = new THREE.Group();
+        impellerGroup.position.set(1.65, 0.2, 0);
+        assemblyGroup.add(impellerGroup);
+
+        for (let v = 0; v < 7; v++) {
+          const vane = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.7, 0.06), copperMat);
+          vane.rotation.x = (v / 7) * Math.PI;
+          impellerGroup.add(vane);
+        }
+
+        pumpGroup = new THREE.Group();
+        pumpGroup.position.set(1.78, 0.2, 0);
+        assemblyGroup.add(pumpGroup);
+
+        const casing = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.68, 36), pumpMat);
+        casing.rotation.z = Math.PI / 2;
+        pumpGroup.add(casing);
+
+        const suctionPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.85, 22), steelMat);
+        suctionPipe.rotation.z = Math.PI / 2;
+        suctionPipe.position.set(0.68, 0, 0);
+        pumpGroup.add(suctionPipe);
+
+        const suctionFlange = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.1, 22), darkMat);
+        suctionFlange.rotation.z = Math.PI / 2;
+        suctionFlange.position.set(1.08, 0, 0);
+        pumpGroup.add(suctionFlange);
+
+        const dischargePipe = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.92, 22), steelMat);
+        dischargePipe.position.set(0, 1.08, 0);
+        pumpGroup.add(dischargePipe);
+
+        const dischargeFlange = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.1, 22), darkMat);
+        dischargeFlange.position.set(0, 1.52, 0);
+        pumpGroup.add(dischargeFlange);
+
+        const smokeGeo = new THREE.SphereGeometry(0.11, 8, 8);
+        const smokeMat = new THREE.MeshBasicMaterial({ color: 0xf87171, transparent: true, opacity: 0.6 });
+        for (let i = 0; i < 15; i++) {
+          const p = new THREE.Mesh(smokeGeo, smokeMat);
+          p.position.set(-1.15 + (Math.random() - 0.5) * 1.4, 1.2 + Math.random() * 1.4, (Math.random() - 0.5) * 1.0);
+          p.visible = false;
+          assemblyGroup.add(p);
+          smokeParticles.push(p);
+        }
+
+        const bubGeo = new THREE.SphereGeometry(0.08, 8, 8);
+        const bubMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 });
+        for (let i = 0; i < 15; i++) {
+          const b = new THREE.Mesh(bubGeo, bubMat);
+          b.visible = false;
+          assemblyGroup.add(b);
+          bubbleParticles.push(b);
+        }
+
+        const dropGeo = new THREE.SphereGeometry(0.065, 8, 8);
+        const dropMat = new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.9 });
+        for (let i = 0; i < 10; i++) {
+          const d = new THREE.Mesh(dropGeo, dropMat);
+          d.position.set(0.92, 0.05 - i * 0.11, (Math.random() - 0.5) * 0.18);
+          d.visible = false;
+          assemblyGroup.add(d);
+          leakDrops.push(d);
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+          isDragging3D = true;
+          prevPos3D = { x: e.clientX, y: e.clientY };
+        });
+        window.addEventListener('pointerup', () => { isDragging3D = false; });
+        window.addEventListener('pointermove', (e) => {
+          if (!isDragging3D) return;
+          targetRotY += (e.clientX - prevPos3D.x) * 0.01;
+          targetRotX = Math.max(-0.55, Math.min(0.9, targetRotX + (e.clientY - prevPos3D.y) * 0.008));
+          prevPos3D = { x: e.clientX, y: e.clientY };
+        });
+        canvas.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          targetZoom = Math.max(5.0, Math.min(12.5, targetZoom + e.deltaY * 0.004));
+        }, { passive: false });
+
+        window.addEventListener('resize', () => {
+          if (!renderer || !camera) return;
+          camera.aspect = box.clientWidth / box.clientHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(box.clientWidth, box.clientHeight);
+        });
+      } catch (err) {
+        box.innerHTML = '<div class="h-full flex flex-col items-center justify-center text-center p-6 text-slate-300"><div class="text-4xl mb-3">⚙️</div><strong class="text-white">3D WebGL View Unavailable</strong><p class="text-sm mt-2">बाकी सभी ट्रबलशूटिंग और कैलकुलेटर फ़ीचर्स सामान्य रूप से काम कर रहे हैं।</p></div>';
+      }
+    }
+
+    function toggleCutaway3D() {
+      isCutaway3D = !isCutaway3D;
+      if (statorMat) statorMat.opacity = isCutaway3D ? 0.32 : 1.0;
+      if (pumpMat) pumpMat.opacity = isCutaway3D ? 0.35 : 0.84;
+      const btn = document.getElementById('btn-cutaway-3d');
+      if (btn) btn.classList.toggle('bg-amber-500', isCutaway3D);
+    }
+
+    function focusPart3D(part) {
+      const badge = document.getElementById('part-focus-badge');
+      const title = document.getElementById('part-inspector-title');
+      const desc = document.getElementById('part-inspector-desc');
+
+      if (part === 'stator') {
+        isCutaway3D = true;
+        if (statorMat) statorMat.opacity = 0.32;
+        targetRotY = 0.25;
+        targetRotX = 0.35;
+        targetZoom = 6.6;
+        badge.textContent = 'INSPECTING: STATOR & COPPER WINDING';
+        title.textContent = 'Stator Housing, Cooling Fins & Copper Winding';
+        desc.innerHTML = 'स्टेटर की तांबे की वाइंडिंग में AC सप्लाई देने पर घूर्णन चुंबकीय क्षेत्र (Rotating Magnetic Field) बनता है। बाहरी फिन्स और रियर फैन मोटर की गर्मी बाहर निकालते हैं।';
+      } else if (part === 'rotor') {
+        isExploded3D = true;
+        document.getElementById('explode-3d-label').textContent = 'Assemble View';
+        targetRotY = 0.85;
+        targetRotX = 0.25;
+        targetZoom = 7.2;
+        badge.textContent = 'INSPECTING: ROTOR SHAFT & BEARINGS';
+        title.textContent = 'Squirrel-Cage Rotor, Shaft & Ball Bearings';
+        desc.innerHTML = 'रोटर चुंबकीय क्षेत्र के कारण 2880 RPM पर घूमता है। दोनों सिरों पर लगे बॉल बेयरिंग घर्षण कम करते हैं—ग्रीस सूखने पर तेज़ आवाज़ व कंपन होता है।';
+      } else if (part === 'pump') {
+        isExploded3D = true;
+        document.getElementById('explode-3d-label').textContent = 'Assemble View';
+        targetRotY = -0.65;
+        targetRotX = 0.25;
+        targetZoom = 6.8;
+        badge.textContent = 'INSPECTING: IMPELLER, SEAL & VOLUTE PUMP';
+        title.textContent = 'Brass Impeller, Mechanical Seal & Volute Casing';
+        desc.innerHTML = 'इम्पेलर तेज़ी से घूमकर पानी को सेंट्रीफ्यूगल बल से बाहर फेंकता है जिससे प्रेशर बनता है। मैकेनिकल सील पानी को मोटर की ओर जाने से रोकती है।';
+      }
+    }
+
+    function toggleExplode3D() {
+      isExploded3D = !isExploded3D;
+      document.getElementById('explode-3d-label').textContent = isExploded3D ? 'Assemble View' : 'Exploded View';
+    }
+
+    function resetCamera3D() {
+      targetRotY = 0.55;
+      targetRotX = 0.28;
+      targetZoom = 8.4;
+      isExploded3D = false;
+      isCutaway3D = false;
+      if (statorMat) statorMat.opacity = 1.0;
+      if (pumpMat) pumpMat.opacity = 0.84;
+      document.getElementById('explode-3d-label').textContent = 'Exploded View';
+      document.getElementById('part-focus-badge').textContent = 'Drag = Rotate • Scroll = Zoom';
+    }
+
+    function setThreeFaultVisuals(mode) {
+      const badge = document.getElementById('sim-badge');
+      const rpmEl = document.getElementById('tele-rpm');
+      const tempEl = document.getElementById('tele-temp');
+      const ampEl = document.getElementById('tele-amp');
+      const flowEl = document.getElementById('tele-flow');
+
+      if (statorMat) { statorMat.emissive.setHex(0x000000); statorMat.emissiveIntensity = 0; }
+      if (pumpMat) { pumpMat.emissive.setHex(0x000000); pumpMat.emissiveIntensity = 0; }
+      if (sealMat) { sealMat.emissive.setHex(0x000000); sealMat.emissiveIntensity = 0; }
+      if (glowLight) glowLight.intensity = 0;
+
+      smokeParticles.forEach(p => { p.visible = false; });
+      bubbleParticles.forEach(b => { b.visible = false; });
+      leakDrops.forEach(d => { d.visible = false; });
+
+      if (mode === 'overheat') {
+        if (statorMat) { statorMat.emissive.setHex(0xdc2626); statorMat.emissiveIntensity = 0.7; }
+        if (glowLight) { glowLight.color.setHex(0xff3b30); glowLight.intensity = 3.4; }
+        smokeParticles.forEach(p => { p.visible = true; });
+        badge.textContent = 'STATE: OVERHEATING (98°C THERMAL GLOW)';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold bg-rose-500/25 text-rose-300 border border-rose-500/50 backdrop-blur-md';
+        rpmEl.textContent = '2780 RPM';
+        tempEl.textContent = '98 °C';
+        tempEl.className = 'text-base font-mono font-bold text-rose-400';
+        ampEl.textContent = '11.8 A';
+        flowEl.textContent = '128 LPM';
+      } else if (mode === 'airlock') {
+        if (pumpMat) { pumpMat.emissive.setHex(0x0284c7); pumpMat.emissiveIntensity = 0.6; }
+        bubbleParticles.forEach(b => { b.visible = true; });
+        badge.textContent = 'STATE: AIR LOCK / CAVITATION BUBBLES';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold bg-cyan-500/25 text-cyan-300 border border-cyan-500/50 backdrop-blur-md';
+        rpmEl.textContent = '2910 RPM';
+        tempEl.textContent = '68 °C';
+        tempEl.className = 'text-base font-mono font-bold text-amber-400';
+        ampEl.textContent = '4.2 A';
+        flowEl.textContent = '0 LPM (Air)';
+      } else if (mode === 'bearing') {
+        badge.textContent = 'STATE: BEARING VIBRATION & NOISE';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold bg-amber-500/25 text-amber-300 border border-amber-500/50 backdrop-blur-md';
+        rpmEl.textContent = '2620 RPM';
+        tempEl.textContent = '76 °C';
+        tempEl.className = 'text-base font-mono font-bold text-amber-400';
+        ampEl.textContent = '9.4 A';
+        flowEl.textContent = '115 LPM';
+      } else if (mode === 'capacitor') {
+        if (statorMat) { statorMat.emissive.setHex(0xeab308); statorMat.emissiveIntensity = 0.45; }
+        badge.textContent = 'STATE: CAPACITOR FAULT / HUMMING (LOCKED)';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold bg-yellow-500/25 text-yellow-200 border border-yellow-500/50 backdrop-blur-md';
+        rpmEl.textContent = '0 RPM (Hum)';
+        tempEl.textContent = '84 °C';
+        tempEl.className = 'text-base font-mono font-bold text-rose-400';
+        ampEl.textContent = '13.5 A';
+        flowEl.textContent = '0 LPM';
+      } else if (mode === 'seal_leak') {
+        if (sealMat) { sealMat.emissive.setHex(0x0ea5e9); sealMat.emissiveIntensity = 0.8; }
+        leakDrops.forEach(d => { d.visible = true; });
+        badge.textContent = 'STATE: MECHANICAL SEAL WATER LEAKAGE';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold bg-sky-500/25 text-sky-300 border border-sky-500/50 backdrop-blur-md';
+        rpmEl.textContent = '2860 RPM';
+        tempEl.textContent = '52 °C';
+        tempEl.className = 'text-base font-mono font-bold text-emerald-400';
+        ampEl.textContent = '7.1 A';
+        flowEl.textContent = '122 LPM (Leak)';
+      } else if (mode === 'mcb_voltage') {
+        if (statorMat) { statorMat.emissive.setHex(0x7c3aed); statorMat.emissiveIntensity = 0.5; }
+        badge.textContent = 'STATE: MCB TRIP / VOLTAGE FAULT';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold bg-purple-500/25 text-purple-300 border border-purple-500/50 backdrop-blur-md';
+        rpmEl.textContent = '0 RPM (Trip)';
+        tempEl.textContent = '54 °C';
+        tempEl.className = 'text-base font-mono font-bold text-purple-400';
+        ampEl.textContent = '0.0 A (MCB OFF)';
+        flowEl.textContent = '0 LPM';
+      } else {
+        badge.textContent = 'STATE: NORMAL RUNNING';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 backdrop-blur-md';
+        rpmEl.textContent = '2880 RPM';
+        tempEl.textContent = '46 °C';
+        tempEl.className = 'text-base font-mono font-bold text-emerald-400';
+        ampEl.textContent = '6.8 A';
+        flowEl.textContent = '145 LPM';
+      }
+    }
+
+    let prevFrameTime = performance.now();
+    let shaftAngle = 0;
+
+    function animateThreeLoop(now) {
+      requestAnimationFrame(animateThreeLoop);
+      const dt = Math.min((now - prevFrameTime) / 1000, 0.05);
+      prevFrameTime = now;
+      const elapsed = now / 1000;
+
+      if (!renderer || !scene || !camera || !assemblyGroup) return;
+
+      explodeProgress += ((isExploded3D ? 1 : 0) - explodeProgress) * 0.1;
+
+      if (!isDragging3D) {
+        targetRotY += dt * 0.14;
+      }
+      assemblyGroup.rotation.y += (targetRotY - assemblyGroup.rotation.y) * 0.12;
+      assemblyGroup.rotation.x += (targetRotX - assemblyGroup.rotation.x) * 0.12;
+      camera.position.z += (targetZoom - camera.position.z) * 0.12;
+
+      fanGroup.position.x = -2.6 - 1.35 * explodeProgress;
+      impellerGroup.position.x = 1.65 + 0.85 * explodeProgress;
+      pumpGroup.position.x = 1.78 + 1.95 * explodeProgress;
+
+      if (currentSimMode === 'mcb_voltage' || currentSimMode === 'capacitor') {
+        if (currentSimMode === 'capacitor') {
+          assemblyGroup.position.y = Math.sin(elapsed * 75) * 0.025;
+        } else {
+          assemblyGroup.position.set(0, 0, 0);
+        }
+      } else {
+        const speed = currentSimMode === 'bearing' ? 7 : 12.5;
+        shaftAngle += dt * speed;
+        rotorGroup.rotation.x = shaftAngle;
+        if (fanGroup.userData.blades) fanGroup.userData.blades.rotation.x = shaftAngle;
+        impellerGroup.rotation.x = shaftAngle;
+
+        if (currentSimMode === 'bearing') {
+          assemblyGroup.position.y = Math.sin(elapsed * 60) * 0.048;
+          assemblyGroup.position.x = Math.cos(elapsed * 52) * 0.032;
+        } else {
+          assemblyGroup.position.set(0, 0, 0);
+        }
+      }
+
+      if (currentSimMode === 'overheat') {
+        if (statorMat) statorMat.emissiveIntensity = 0.55 + Math.sin(elapsed * 7) * 0.25;
+        smokeParticles.forEach((p, idx) => {
+          p.position.y += dt * (0.9 + (idx % 3) * 0.2);
+          if (p.position.y > 2.65) p.position.y = 1.1;
+        });
+      }
+
+      if (currentSimMode === 'airlock') {
+        bubbleParticles.forEach((b, idx) => {
+          b.position.y += dt * 1.25;
+          b.position.x = pumpGroup.position.x + Math.cos(elapsed * 6 + idx) * 0.36;
+          b.position.z = Math.sin(elapsed * 5 + idx) * 0.36;
+          if (b.position.y > 1.45) b.position.y = -0.35;
+        });
+      }
+
+      if (currentSimMode === 'seal_leak') {
+        leakDrops.forEach((d, idx) => {
+          d.position.y -= dt * (1.1 + (idx % 3) * 0.15);
+          if (d.position.y < -1.0) d.position.y = 0.08;
+        });
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    /* =========================================================================
+       DARBHANGA LOCAL TECHNICIANS DIRECTORY & FEEDBACK SYSTEM
+       ========================================================================= */
+    const DARBHANGA_TECHS = [
+      {
+        name: 'Jha jee electrical & Electronics Items repair',
+        area: 'Laheriasarai',
+        address: 'Benta, Laheriasarai, Rampur Madan, Darbhanga, Bihar 846001',
+        specialty: 'मोटर, पंखे व घरेलू इलेक्ट्रिकल उपकरण रिपेयर',
+        phone: '08540930949',
+        mapUrl: 'https://www.google.com/maps/search/?api=1&query=Benta+Laheriasarai+Darbhanga'
+      },
+      {
+        name: 'Electrician Nawaz',
+        area: 'Laheriasarai',
+        address: 'Quailaghat Road, Bihar Naka, Darbhanga, Bihar 846004',
+        specialty: 'इलेक्ट्रिकल फॉल्ट, पंप कनेक्शन व वायरिंग',
+        phone: '06209190130',
+        mapUrl: 'https://www.google.com/maps/search/?api=1&query=Quailaghat+Road+Bihar+Naka+Darbhanga'
+      },
+      {
+        name: 'Hindustan Machinery Stores (M.R Agencies)',
+        area: 'Sundarpur',
+        address: 'Chowk, Mirzapur Road, near Gurudwara, Darbhanga, Bihar 846004',
+        specialty: 'वाटर पंप, मोटर पार्ट्स व मशीनरी सहायता',
+        phone: '09334398500',
+        mapUrl: 'https://www.google.com/maps/search/?api=1&query=Mirzapur+Road+Darbhanga'
+      },
+      {
+        name: 'Bijli Mistri Aanand Electrician',
+        area: 'Sundarpur',
+        address: 'Kadirabad Chowk, near Mahatma Gandhi College Road, Sundarpur, Darbhanga',
+        specialty: 'घरेलू पंप, MCB व लोकल इलेक्ट्रिकल रिपेयर',
+        phone: '',
+        mapUrl: 'https://www.google.com/maps/search/?api=1&query=Kadirabad+Chowk+Sundarpur+Darbhanga'
+      },
+      {
+        name: 'Hindustan Electricals Work Shop',
+        area: 'Donar',
+        address: 'Parmeshwar Chowk, Bela, Darbhanga, Bihar 846004',
+        specialty: 'मोटर वाइंडिंग व इलेक्ट्रिकल वर्कशॉप रिपेयर',
+        phone: '09546947808',
+        mapUrl: 'https://www.google.com/maps/search/?api=1&query=Parmeshwar+Chowk+Bela+Darbhanga'
+      },
+      {
+        name: 'Saddam Electric',
+        area: 'Sakri',
+        address: 'Sakri East, Darbhanga, Bihar 847239',
+        specialty: 'सकरी व आसपास मोटर-इलेक्ट्रिकल सर्विस',
+        phone: '08877854806',
+        mapUrl: 'https://www.google.com/maps/search/?api=1&query=Sakri+East+Darbhanga'
+      }
+    ];
+
+    function copyPhoneNumber(phone) {
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(phone).then(() => showToast(`फ़ोन नंबर कॉपी किया गया: ${phone}`));
+      } else {
+        showToast(`फ़ोन नंबर: ${phone}`);
+      }
+    }
+
+    function renderTechDirectory() {
+      const filter = document.getElementById('area-filter').value;
+      const list = filter === 'ALL'
+        ? DARBHANGA_TECHS
+        : DARBHANGA_TECHS.filter(t => t.area.toLowerCase() === filter.toLowerCase());
+
+      document.getElementById('tech-grid').innerHTML = list.map(t => `
+        <div class="bg-slate-900 border border-slate-800 hover:border-cyan-500/40 rounded-2xl p-4 flex flex-col justify-between space-y-3 transition">
+          <div class="space-y-1.5">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+              <i class="fa-solid fa-location-dot mr-1"></i>${t.area}
+            </span>
+            <h4 class="font-extrabold text-white text-sm sm:text-base">${t.name}</h4>
+            <p class="text-xs text-slate-400">${t.address}</p>
+            <p class="text-xs text-emerald-300 bg-slate-950 p-2 rounded-lg border border-slate-800">
+              ${t.specialty}
+            </p>
+          </div>
+          <div class="flex items-center gap-2 pt-2 border-t border-slate-800">
+            ${t.phone
+              ? `<a href="tel:${t.phone}" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold text-center transition">
+                   <i class="fa-solid fa-phone mr-1"></i>Call ${t.phone}
+                 </a>
+                 <button type="button" onclick="copyPhoneNumber('${t.phone}')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer" title="Copy Number">
+                   <i class="fa-solid fa-copy"></i>
+                 </button>`
+              : `<span class="flex-1 py-2 rounded-xl bg-slate-800 text-slate-400 text-xs font-semibold text-center">Visit Workshop</span>`
+            }
+            <a href="${t.mapUrl}" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-cyan-600 text-slate-200 hover:text-white text-xs font-bold transition" title="Open in Google Maps">
+              <i class="fa-solid fa-map"></i>
+            </a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    const STORAGE_KEY = 'gautam_iti_motor_pump_feedback_v5';
+
+    function loadFeedbackList() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (_) {}
+      return [];
+    }
+
+    function renderFeedbackList() {
+      const entries = loadFeedbackList();
+      document.getElementById('fb-count').textContent = `${entries.length} Saved`;
+      const safe = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+      document.getElementById('fb-list').innerHTML = entries.length ? entries.map(item => `
+        <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl space-y-1">
+          <div class="flex items-center justify-between font-bold text-white">
+            <span>${safe(item.name)}</span>
+            <span class="text-amber-400">${'★'.repeat(Math.max(0, Math.min(5, Number(item.rating) || 5)))}${'☆'.repeat(5 - Math.max(0, Math.min(5, Number(item.rating) || 5)))}</span>
+          </div>
+          <div class="text-[10px] font-mono text-cyan-400">${safe(item.area || 'Darbhanga')} • ${safe(item.topic)}</div>
+          <p class="text-slate-300 leading-relaxed">"${safe(item.message)}"</p>
+        </div>
+      `).join('') : '<p class="text-xs text-slate-400 bg-slate-900 border border-slate-800 rounded-xl p-4">अभी कोई फीडबैक सेव नहीं है। अपना अनुभव साझा करें।</p>';
+    }
+
+    function handleFeedbackSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('fb-name').value.trim();
+      const area = document.getElementById('fb-area').value.trim() || 'Darbhanga';
+      const topic = document.getElementById('fb-topic').value;
+      const rating = Number(document.getElementById('fb-rating').value) || 5;
+      const message = document.getElementById('fb-message').value.trim();
+      if (!name || !message) return;
+
+      const entries = loadFeedbackList();
+      entries.unshift({ name, area, topic, rating, message, date: new Date().toLocaleDateString('en-IN') });
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); } catch (_) {}
+
+      renderFeedbackList();
+      e.target.reset();
+      showToast('आपका फीडबैक सफलतापूर्वक सेव हो गया है!');
+    }
+
+    function exportFeedbackCSV() {
+      const entries = loadFeedbackList();
+      if (!entries.length) {
+        showToast('डाउनलोड करने के लिए अभी कोई फीडबैक सेव नहीं है।');
+        return;
+      }
+      const rows = [['Name', 'Area', 'Topic', 'Rating', 'Message', 'Date']];
+      entries.forEach(r => rows.push([r.name, r.area, r.topic, r.rating, `"${String(r.message).replace(/"/g, '""')}"`, r.date || '']));
+      const csv = rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'motor_pump_ojt_feedback.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    window.onload = function () {
+      renderQACards();
+      renderTechDirectory();
+      renderFeedbackList();
+      calculateMotorProtection();
+      initThreeMotorPump();
+      setThreeFaultVisuals('normal');
+      requestAnimationFrame(animateThreeLoop);
+    };
+  </script>
+</body>
+</html>
